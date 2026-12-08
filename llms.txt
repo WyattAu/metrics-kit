@@ -1,10 +1,10 @@
 # metrics-kit
 
-> . Part of the WyattAu estate: https://wyattsnotes.wyattau.com
+> Lock-free Prometheus-exposition metrics kit: counters, gauges, histograms with cache-line padding, cardinality guards, VictoriaMetrics/Grafana-compatible output. Part of the WyattAu estate: https://wyattsnotes.wyattau.com
 
 ## Crates
 
-- [metrics-kit](https://docs.rs/metrics-kit): v?, 
+- [metrics-kit](https://docs.rs/metrics-kit): v1.0.1, Lock-free Prometheus-exposition metrics kit: counters, gauges, histograms with cache-line padding, cardinality guards, VictoriaMetrics/Grafana-compatible output
 
 ## Docs
 
