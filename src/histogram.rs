@@ -102,6 +102,11 @@ pub fn linear_buckets(start: f64, width: f64, count: usize) -> Result<Vec<f64>, 
 
 #[derive(Debug, Default)]
 struct Inner {
+    // Per-bucket counters live in 64-byte-aligned cells so independently
+    // updated buckets never share a cache line (false sharing). Honest cost:
+    // this makes each counter 64 bytes, i.e. B × 64B total for B buckets,
+    // versus B × 8B unpadded — the point is that hot buckets on different
+    // threads don't invalidate each other's cache lines on every fetch_add.
     counts: Vec<CachePadded<AtomicU64>>,
     sum_bits: CachePadded<AtomicU64>,
     count: CachePadded<AtomicU64>,
@@ -118,6 +123,9 @@ pub struct Histogram {
 }
 
 impl Histogram {
+    /// Internal constructor. Callers must pass strictly ascending bounds —
+    /// `Registry::histogram_with_buckets` validates this; [`Histogram`]'s
+    /// bucket selection relies on it.
     pub(crate) fn with_buckets(buckets: Vec<f64>) -> Self {
         let counts = (0..buckets.len())
             .map(|_| CachePadded::new(AtomicU64::new(0)))
@@ -138,18 +146,34 @@ impl Histogram {
 
     /// Records one observation.
     ///
-    /// Bucket selection is a linear scan over the bounds (14 comparisons at
-    /// default sizing — branch-predictable and cheaper than a binary search
-    /// at these widths). NaN observations are counted in `+Inf` only, never
-    /// added to `_sum` (which would poison it).
+    /// Bucket selection uses a linear scan for short ladders (≤16 bounds,
+    /// which covers the default 14-bucket latency ladder — the scan exits
+    /// early and is branch-predictable, and paired A/B benching shows a
+    /// binary search is measurably slower at these widths) and
+    /// [`slice::partition_point`] (O(log B)) for longer ladders, so bucket
+    /// selection never degrades to O(B) on large custom ladders. Both paths
+    /// require bounds to be strictly ascending — enforced at the public
+    /// entry point
+    /// [`Registry::histogram_with_buckets`](crate::Registry::histogram_with_buckets)
+    /// ([`MetricsError::InvalidBuckets`] otherwise); the `pub(crate)`
+    /// constructor trusts it, as do all internal callers.
+    ///
+    /// NaN observations are counted in `+Inf` only, never added to `_sum`
+    /// (which would poison it). NaN is handled explicitly: the linear scan
+    /// finds no bound with `value <= bound` and falls through to `+Inf`,
+    /// while the binary-search predicate `bound < NaN` is false at every
+    /// bound and would otherwise misplace the sample in bucket 0.
     pub fn observe(&self, value: f64) {
-        let mut idx = self.buckets.len();
-        for (i, bound) in self.buckets.iter().enumerate() {
-            if value <= *bound {
-                idx = i;
-                break;
-            }
-        }
+        let idx = if self.buckets.len() <= 16 {
+            self.buckets
+                .iter()
+                .position(|&bound| value <= bound)
+                .unwrap_or(self.buckets.len())
+        } else if value.is_nan() {
+            self.buckets.len()
+        } else {
+            self.buckets.partition_point(|&bound| bound < value)
+        };
         if let Some(cell) = self.inner.counts.get(idx) {
             cell.fetch_add(1, Ordering::Relaxed);
         }
@@ -294,6 +318,32 @@ mod tests {
         h.observe(f64::NAN);
         assert_eq!(h.count(), 1);
         assert_eq!(h.sum(), 0.0);
+        // NaN must land in +Inf, not bucket 0: the binary-search predicate
+        // `bound < NaN` is false at every bound, which alone would misplace
+        // the sample — the explicit NaN check in `observe` prevents that.
+        assert_eq!(h.bucket_count(0), 0);
+        assert_eq!(h.cumulative_count(0), 0);
+        // Same invariant on the binary-search path (ladder > 16 bounds).
+        let big = Histogram::with_buckets((0..32).map(|i| (i + 1) as f64).collect());
+        big.observe(f64::NAN);
+        assert_eq!(big.bucket_count(0), 0);
+        assert_eq!(big.count(), 1);
+    }
+
+    #[test]
+    fn boundary_values_select_their_own_bucket_at_scale() {
+        let n = 128;
+        let bounds: Vec<f64> = (0..n).map(|i| (i + 1) as f64).collect();
+        let h = Histogram::with_buckets(bounds);
+        // Observing exactly `bounds[i]` must select bucket `i` (le
+        // semantics); this walks the binary search across the full ladder.
+        for bound in h.bucket_bounds() {
+            h.observe(*bound);
+        }
+        for i in 0..n {
+            assert_eq!(h.bucket_count(i), 1, "bucket {i}");
+        }
+        assert_eq!(h.count(), n as u64);
     }
 
     #[test]

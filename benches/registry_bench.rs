@@ -34,6 +34,27 @@ fn bench_histogram_observe(c: &mut Criterion) {
     });
 }
 
+/// `observe()` throughput as bucket count grows: bucket-selection scan cost
+/// scales with bounds length, so compare 8 / 32 / 128 buckets. The observed
+/// value lands mid-ladder to exercise the scan rather than the `+Inf` fast
+/// path.
+fn bench_histogram_observe_bucket_sizes(c: &mut Criterion) {
+    let mut group = c.benchmark_group("histogram_observe_buckets");
+    for &n in &[8usize, 32, 128] {
+        let registry = Registry::new();
+        let bounds: Vec<f64> = (0..n).map(|i| (i + 1) as f64).collect();
+        let hist: Histogram = registry
+            .histogram_with_buckets("bench_sized", "Bench.", &[], bounds)
+            .expect("register");
+        group.bench_with_input(
+            criterion::BenchmarkId::new("n", n),
+            &n,
+            |b, _| b.iter(|| black_box(&hist).observe(black_box(3.7))),
+        );
+    }
+    group.finish();
+}
+
 fn bench_registry_render(c: &mut Criterion) {
     let registry = Arc::new(Registry::new());
     let counter: Counter = registry
@@ -51,6 +72,7 @@ criterion_group!(
     bench_counter_inc,
     bench_gauge_add,
     bench_histogram_observe,
+    bench_histogram_observe_bucket_sizes,
     bench_registry_render
 );
 criterion_main!(benches);
