@@ -27,6 +27,11 @@ exemplars = []
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"], optional = true }
 
 [dev-dependencies]
+
+# criterion (bench harness) and tokio (net/rt-multi-thread in the axum route
+# tests) do not compile for wasm (io-lanes 2026-12-13): both are native-only
+# test dependencies; the plain unit and integration tests run under wasmtime.
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
 criterion = "0.7"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "io-util"] }
 

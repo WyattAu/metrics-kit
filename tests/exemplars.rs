@@ -92,6 +92,9 @@ mod gated {
         );
     }
 
+    // Native-only: wasm32-wasip1 has no threads, so std::thread::spawn
+    // panics at runtime (io-lanes 2026-12-13).
+    #[cfg(not(target_family = "wasm"))]
     #[test]
     fn concurrent_exemplar_writers_stay_consistent() {
         let registry = std::sync::Arc::new(Registry::new());

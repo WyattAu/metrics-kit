@@ -346,6 +346,9 @@ mod tests {
         assert_eq!(h.count(), n as u64);
     }
 
+    // Native-only: wasm32-wasip1 has no threads, so std::thread::spawn
+    // panics at runtime (io-lanes 2026-12-13).
+    #[cfg(not(target_family = "wasm"))]
     #[test]
     fn concurrent_observations_are_lossless() {
         let h = Arc::new(Histogram::with_buckets(DEFAULT_METRIC_BUCKETS.to_vec()));

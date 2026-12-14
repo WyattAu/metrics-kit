@@ -7,6 +7,9 @@ use std::sync::Arc;
 /// A realistic service-shape registry: startup registers, workers record,
 /// the scraper renders. Mirrors how vane/clawdius-style services consume
 /// the kit.
+// Native-only: wasm32-wasip1 has no threads, so std::thread::spawn
+// panics at runtime (io-lanes 2026-12-13).
+#[cfg(not(target_family = "wasm"))]
 #[test]
 fn service_lifecycle() {
     let registry = Arc::new(Registry::with_max_series(256));

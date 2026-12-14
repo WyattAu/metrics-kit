@@ -46,11 +46,9 @@ fn bench_histogram_observe_bucket_sizes(c: &mut Criterion) {
         let hist: Histogram = registry
             .histogram_with_buckets("bench_sized", "Bench.", &[], bounds)
             .expect("register");
-        group.bench_with_input(
-            criterion::BenchmarkId::new("n", n),
-            &n,
-            |b, _| b.iter(|| black_box(&hist).observe(black_box(3.7))),
-        );
+        group.bench_with_input(criterion::BenchmarkId::new("n", n), &n, |b, _| {
+            b.iter(|| black_box(&hist).observe(black_box(3.7)))
+        });
     }
     group.finish();
 }

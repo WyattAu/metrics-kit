@@ -83,6 +83,9 @@ mod tests {
         assert_eq!(g.get(), 2.0);
     }
 
+    // Native-only: wasm32-wasip1 has no threads, so std::thread::spawn
+    // panics at runtime (io-lanes 2026-12-13).
+    #[cfg(not(target_family = "wasm"))]
     #[test]
     fn concurrent_adds_are_lossless() {
         let g = Arc::new(Gauge::new());

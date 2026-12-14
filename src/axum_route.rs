@@ -88,7 +88,9 @@ fn respond(content_type: &'static str, body: String) -> Response {
         })
 }
 
-#[cfg(test)]
+// Native-only: the route tests drive tokio's net + multi-thread runtime,
+// which does not compile for wasm (io-lanes 2026-12-13).
+#[cfg(all(test, not(target_family = "wasm")))]
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
     use super::*;
