@@ -98,6 +98,7 @@ mod exemplar;
 mod exposition;
 mod gauge;
 mod histogram;
+pub mod lint;
 mod padding;
 mod registry;
 
@@ -108,6 +109,7 @@ pub use error::MetricsError;
 pub use exemplar::{MAX_EXEMPLAR_EXTRA_PAIRS, MAX_EXEMPLAR_STR_BYTES};
 pub use gauge::Gauge;
 pub use histogram::{exponential_buckets, linear_buckets, Histogram};
+pub use lint::{lint_metric_name, LintRule, LintViolation, MAX_METRIC_NAME_LEN};
 pub use padding::CachePadded;
 pub use registry::{NamePolicy, Registry, DEFAULT_MAX_SERIES, DEFAULT_METRIC_BUCKETS};
 

@@ -314,6 +314,27 @@ impl Registry {
         self.inner.read().map(|s| s.series_count).unwrap_or(0)
     }
 
+    /// Lints every registered metric name against the estate naming rules
+    /// in [`crate::lint`] (base units, snake_case, no reserved suffixes).
+    ///
+    /// # Errors
+    ///
+    /// [`MetricsError::RegistryPoisoned`] when the registry lock was
+    /// poisoned by a prior panic; the contents are indeterminate.
+    pub fn lint(&self) -> Result<Vec<crate::lint::LintViolation>, MetricsError> {
+        let state = self
+            .inner
+            .read()
+            .map_err(|_| MetricsError::RegistryPoisoned)?;
+        let mut violations = Vec::new();
+        for name in state.families.keys() {
+            if let Err(violation) = crate::lint::lint_metric_name(name) {
+                violations.push(violation);
+            }
+        }
+        Ok(violations)
+    }
+
     fn lock(&self) -> Result<std::sync::RwLockWriteGuard<'_, RegistryState>, MetricsError> {
         self.inner
             .write()
