@@ -133,8 +133,8 @@ Prometheus-client-parity ladder builders feed
 `histogram_with_buckets`:
 
 ```rust,ignore
-let exp = metrics_kit::exponential_buckets(0.001, 10.0, 4)?; // 1ms → 1s
-let lin = metrics_kit::linear_buckets(0.0, 100.0, 5)?;       // 0 → 400
+let exp = metrics_kit::exponential_buckets(0.001, 10.0, 4)?; // 1ms -> 1s
+let lin = metrics_kit::linear_buckets(0.0, 100.0, 5)?;       // 0 -> 400
 let latency = registry
     .histogram_with_buckets("request_duration_seconds", "Duration.", &[], exp)?;
 ```
@@ -178,7 +178,7 @@ README per the estate standard.
 
 | Feature | Default | Description |
 |---|---|---|
-| `axum` | no | `metrics_route(Arc<Registry>)` → `Router` with `GET /metrics` (Accept negotiation with `openmetrics`) |
+| `axum` | no | `metrics_route(Arc<Registry>)` -> `Router` with `GET /metrics` (Accept negotiation with `openmetrics`) |
 | `openmetrics` | no | OpenMetrics 1.0.0 rendering: `Format::OpenMetrics`, `render_as`, `_created`, quoted UTF-8 names, `# EOF` |
 | `exemplars` | no | `Counter::with_exemplar` / `clear_exemplar`: lock-free last-writer-wins exemplar slot |
 
