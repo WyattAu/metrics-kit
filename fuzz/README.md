@@ -9,8 +9,8 @@ Input format: length-prefixed records (u16 LE length + payload); see
 
 ## Corpus layout
 
-- `fuzz/seeds/<target>/` — **committed** seed corpus (reviewable, stable).
-- `fuzz/corpus/<target>/` — local mutable corpus, gitignored; libFuzzer grows it.
+- `fuzz/seeds/<target>/` - **committed** seed corpus (reviewable, stable).
+- `fuzz/corpus/<target>/` - local mutable corpus, gitignored; libFuzzer grows it.
 
 ## Run
 
